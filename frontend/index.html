@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETMINE — Movie Recommendation &amp; Audience Mining</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Netflix Navbar -->
+  <header class="navbar">
+    <div class="nav-left">
+      <div class="brand-wrap">
+        <img src="/static/aiu_logo.jpg" alt="AIU Logo" class="aiu-nav-logo" />
+        <div class="logo">NETMINE</div>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" data-tab="home">Home</button>
+        <button class="nav-btn" data-tab="clusters">Audience Personas</button>
+        <button class="nav-btn" data-tab="evaluation">Model Lab</button>
+        <button class="nav-btn" data-tab="eda">EDA &amp; Insights</button>
+      </nav>
+    </div>
+    <div class="nav-right">
+      <span id="dataset-badge" class="dataset-badge">Loading dataset...</span>
+      <a href="/docs" target="_blank" class="api-pill">API Docs</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="tab-panel active">
+      <!-- Control Bar -->
+      <div class="control-card">
+        <div class="control-row">
+          <div class="control-group">
+            <label for="model-select">Recommendation Engine</label>
+            <select id="model-select"></select>
+          </div>
+          <div class="control-group">
+            <label for="genre-select">Filter by Genre</label>
+            <select id="genre-select">
+              <option value="">All Genres</option>
+            </select>
+          </div>
+          <div class="control-group small">
+            <label for="min-year">From Year</label>
+            <input id="min-year" type="number" value="1950" min="1930" max="2018" />
+          </div>
+          <div class="control-group small">
+            <label for="top-n">Top-N</label>
+            <select id="top-n">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+            </select>
+          </div>
+          <div class="control-group small">
+            <label for="user-id-input">MovieLens User (1–610)</label>
+            <div class="inline-flex">
+              <input id="user-id-input" type="number" placeholder="ID" min="1" max="610" />
+              <button id="load-user-btn" class="btn-secondary">Load</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="csv-upload">Upload Ratings CSV</label>
+            <input id="csv-upload" type="file" accept=".csv" />
+          </div>
+        </div>
+
+        <!-- Presets + Movie Search -->
+        <div class="control-row second-row">
+          <div class="presets">
+            <span class="preset-label">Quick Tastes:</span>
+            <button class="chip-btn" data-preset="scifi">Sci-Fi &amp; Action</button>
+            <button class="chip-btn" data-preset="drama">Classic Drama</button>
+            <button class="chip-btn" data-preset="family">Animation &amp; Family</button>
+            <button class="chip-btn" data-preset="cold">Cold-Start (1 Film)</button>
+            <button class="chip-btn danger" data-preset="clear">Clear List</button>
+          </div>
+          <div class="search-add">
+            <input id="movie-search" type="text" placeholder="Search 9,742 movies to rate..." autocomplete="off" />
+            <div id="search-results" class="search-dropdown hidden"></div>
+            <select id="add-star">
+              <option value="5.0">5.0 ★</option>
+              <option value="4.5" selected>4.5 ★</option>
+              <option value="4.0">4.0 ★</option>
+              <option value="3.0">3.0 ★</option>
+              <option value="2.0">2.0 ★</option>
+              <option value="1.0">1.0 ★</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- User's Rated Movies Chips -->
+        <div id="my-list-bar" class="my-list-bar"></div>
+      </div>
+
+      <!-- Audience Persona Strip -->
+      <div id="persona-strip" class="persona-strip"></div>
+
+      <!-- #1 Hero Spotlight -->
+      <div id="hero-spotlight" class="hero-spotlight"></div>
+
+      <!-- Loading Indicator -->
+      <div id="loading-bar" class="loading-bar hidden">Computing real-time recommendations...</div>
+
+      <!-- Similar Movies Drawer (shown when user clicks "More Like") -->
+      <div id="similar-drawer" class="drawer hidden">
+        <div class="drawer-header">
+          <h2 id="similar-heading" class="row-title">Similar Movies</h2>
+          <button id="close-similar-btn" class="btn-secondary">✕ Close</button>
+        </div>
+        <div id="similar-grid" class="poster-grid"></div>
+      </div>
+
+      <!-- Row 1: Top Picks For You -->
+      <h2 id="recs-heading" class="row-title">Top Picks For You</h2>
+      <div id="recs-grid" class="poster-grid"></div>
+
+      <!-- Row 2: Trending Now -->
+      <h2 class="row-title">Trending Now on MovieLens</h2>
+      <div id="trending-grid" class="poster-grid"></div>
+
+      <!-- Row 3: Because You Watched -->
+      <h2 id="because-heading" class="row-title hidden">Because You Watched</h2>
+      <div id="because-grid" class="poster-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 2: AUDIENCE PERSONAS ==================== -->
+    <section id="tab-clusters" class="tab-panel">
+      <h2 class="section-heading">Audience Mining — User Preference Personas (K-Means + PCA)</h2>
+      <p class="section-sub">610 MovieLens users segmented on normalized genre affinity and rating behavior (PCA 8 components, K = 5).</p>
+      <div id="cluster-table-wrap" class="table-wrap"></div>
+      <div class="charts-grid">
+        <div id="cluster-scatter-chart" class="chart-box"></div>
+        <div id="cluster-heatmap-chart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MODEL LAB ==================== -->
+    <section id="tab-evaluation" class="tab-panel">
+      <h2 class="section-heading">Model Comparison &amp; Cold-Start Analysis (80/20 Chronological Split)</h2>
+      <p class="section-sub">Leakage-safe evaluation comparing rating prediction error (RMSE, MAE), Top-10 ranking, diversity, and catalog coverage.</p>
+      <div id="eval-table-wrap" class="table-wrap"></div>
+      <div class="charts-grid">
+        <div id="eval-error-chart" class="chart-box"></div>
+        <div id="eval-diversity-chart" class="chart-box"></div>
+      </div>
+      <div id="cold-start-chart" class="chart-box wide"></div>
+    </section>
+
+    <!-- ==================== TAB 4: EDA & INSIGHTS ==================== -->
+    <section id="tab-eda" class="tab-panel">
+      <h2 class="section-heading">Exploratory Data Analysis &amp; Actionable Insights</h2>
+      <div id="eda-kpis" class="kpi-grid"></div>
+      <div class="charts-grid">
+        <div id="eda-rating-chart" class="chart-box"></div>
+        <div id="eda-genre-chart" class="chart-box"></div>
+      </div>
+      <div class="insights-card">
+        <h3>Five Evidence-Based Actionable Insights</h3>
+        <ol>
+          <li><b>Hybridization overcomes 98.3% sparsity:</b> Blending Item-CF, SVD, and Content-Based achieves the lowest RMSE (0.8708), lowest MAE (0.6665), and highest Precision@10 (0.0480).</li>
+          <li><b>Mean-centering is essential:</b> Ratings skew positively (mean 3.50★) and active users rate stricter than casual users.</li>
+          <li><b>Popularity bias limits discovery:</b> The Popularity Baseline covers just 0.4% of the catalog, whereas Content-Based reaches 7.3% and SVD achieves the highest diversity (ILD = 0.730).</li>
+          <li><b>Cold-start items degrade collaborative filtering:</b> Errors spike on 0–9 rating items, justifying adaptive TF-IDF content fallback.</li>
+          <li><b>Distinct audience personas enable targeted curation:</b> PCA + K-Means cleanly separates 5 viewer segments for personalized onboarding.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

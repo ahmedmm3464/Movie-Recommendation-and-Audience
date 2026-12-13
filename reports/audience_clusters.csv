@@ -1,0 +1,6 @@
+cluster,persona,users,share_pct,avg_rating,avg_movies_rated,distinctive_genres,description
+0,Comedy & Children Viewers,91,14.9,3.54,98,"Comedy, Children, Animation","Cluster 0: Strong affinity for Comedy, Children, Animation. Averages 3.54★ across ~98 rated movies."
+1,Drama & Crime Viewers,97,15.9,3.83,67,"Drama, Crime, Thriller","Cluster 1: Strong affinity for Drama, Crime, Thriller. Averages 3.83★ across ~67 rated movies."
+2,Drama & Romance Viewers,81,13.3,3.63,72,"Drama, Romance, Comedy","Cluster 2: Strong affinity for Drama, Romance, Comedy. Averages 3.63★ across ~72 rated movies."
+3,Action & Adventure Enthusiastic Fans,95,15.6,4.03,65,"Action, Adventure, Sci-Fi","Cluster 3: Strong affinity for Action, Adventure, Sci-Fi. Averages 4.03★ across ~65 rated movies."
+4,Thriller & Action Viewers,246,40.3,3.5,106,"Thriller, Action, Horror","Cluster 4: Strong affinity for Thriller, Action, Horror. Averages 3.50★ across ~106 rated movies."
