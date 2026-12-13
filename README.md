@@ -82,10 +82,7 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 
 ## ☁️ Deploying Publicly (Free on Streamlit Community Cloud)
 
-1. Push this folder to a public **GitHub repository**. `models/artifacts.joblib` is only ~9.2 MB, so it commits cleanly without Git LFS.
-2. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-3. Click **New app**, then select your repository, branch (`main`), and main file path: `app.py`.
-4. Click **Deploy**. Your public URL will be live in about 2 minutes.
+Link : https://movie-recommendation-and-audience-f84x9r9fgjavgwdez68cuf.streamlit.app/
 
 ## 🧩 Code Design
 
