@@ -1,4 +1,4 @@
-# 🎬 Project 5 — Movie Recommendation & Audience Mining
+# Movie Recommendation & Audience Mining
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
 ![Streamlit](https://img.shields.io/badge/App-Streamlit-ff4b4b)
