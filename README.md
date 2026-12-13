@@ -29,8 +29,6 @@ movie-recommendation-mining/
 │   ├── clustering.py                           # Audience Mining: PCA + K-Means & Hierarchical user segmentation
 │   ├── evaluation.py                           # RMSE, MAE, Precision@K, Recall@K, NDCG@K, Coverage, Diversity, Novelty, Cold-Start
 │   ├── train_pipeline.py                       # End-to-end training, tuning, evaluation & model export script
-│   ├── build_notebook.py                       # Notebook generator script
-│   └── build_report.py                         # Concise PDF report generator
 ├── models/
 │   └── artifacts.joblib                        # Saved trained models & evaluation results (~9.2 MB)
 ├── notebooks/
