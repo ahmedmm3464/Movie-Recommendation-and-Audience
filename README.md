@@ -19,26 +19,26 @@ A complete, end-to-end Data Mining application built on **MovieLens (`ml-latest-
 
 ```text
 movie-recommendation-mining/
-├── app.py                                      # Interactive Streamlit web application
-├── requirements.txt                            # Python dependencies
+├── app.py                                      
+├── requirements.txt                           
 ├── data/
-│   └── ml-latest-small/                        # MovieLens dataset (movies, ratings, tags, links)
+│   └── ml-latest-small/                       
 ├── src/
-│   ├── data_prep.py                            # Data loading, cleaning, feature engineering, chronological split
-│   ├── models.py                               # Simple functional models: Popularity, Content, User-CF, Item-CF, SVD, Hybrid
-│   ├── clustering.py                           # Audience Mining: PCA + K-Means & Hierarchical user segmentation
-│   ├── evaluation.py                           # RMSE, MAE, Precision@K, Recall@K, NDCG@K, Coverage, Diversity, Novelty, Cold-Start
-│   ├── train_pipeline.py                       # End-to-end training, tuning, evaluation & model export script
+│   ├── data_prep.py                           
+│   ├── models.py                               
+│   ├── clustering.py                          
+│   ├── evaluation.py                           
+│   ├── train_pipeline.py                      
 ├── models/
-│   └── artifacts.joblib                        # Saved trained models & evaluation results (~9.2 MB)
+│   └── artifacts.joblib                        
 ├── notebooks/
-│   └── movie_recommendation_pipeline.ipynb     # Full executed Jupyter Notebook (12 EDA visuals + modeling + analysis)
+│   └── movie_recommendation_pipeline.ipynb     
 └── reports/
     ├── Project5_Movie_Recommendation_Report.pdf
     ├── model_comparison.csv
     ├── cold_start_analysis.csv
     ├── audience_clusters.csv
-    └── figures/                                # Saved high-resolution charts
+    └── figures/                                
 ```
 
 ## 📊 Key Results
