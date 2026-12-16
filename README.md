@@ -15,7 +15,7 @@ A complete, end-to-end Data Mining application built on **MovieLens (`ml-latest-
 - [Deploying Publicly](#-deploying-publicly-free-on-streamlit-community-cloud)
 - [Code Design](#-code-design)
 
-## 📁 Repository Structure
+##  Repository Structure
 
 ```text
 movie-recommendation-mining/
@@ -41,7 +41,7 @@ movie-recommendation-mining/
     └── figures/                                
 ```
 
-## 📊 Key Results
+##  Key Results
 
 Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 
@@ -54,7 +54,7 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 | SVD Matrix Factorization (`f=20`) | 0.9072 | 0.6954 | 0.0433 | 0.0560 | 1.1% | **0.730** |
 | **Hybrid (Item-CF + SVD + Content)** | **0.8708** | **0.6665** | **0.0480** | 0.0573 | 1.7% | 0.698 |
 
-## 🚀 Quickstart (Run Locally)
+##  Quickstart (Run Locally)
 
 1. **Install dependencies**
 
@@ -80,11 +80,11 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
    jupyter notebook notebooks/movie_recommendation_pipeline.ipynb
    ```
 
-## ☁️ Deploying Publicly (Free on Streamlit Community Cloud)
+##  Deploying Publicly (Free on Streamlit Community Cloud)
 
 Link : https://movie-recommendation-and-audience-f84x9r9fgjavgwdez68cuf.streamlit.app/
 
-## 🧩 Code Design
+##  Code Design
 
 All core logic in `src/` uses **plain, readable Python functions** (no complex class hierarchies), so every team member can explain it:
 
