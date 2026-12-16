@@ -51,8 +51,6 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 | Genre Content-Based | 0.9293 | 0.7234 | 0.0040 | 0.0039 | **7.3%** | 0.132 |
 | User-Based CF (`k=20`) | 0.9256 | 0.7037 | 0.0067 | 0.0091 | 5.8% | 0.708 |
 | Item-Based CF (`k=50`) | 0.9060 | 0.6886 | 0.0360 | 0.0408 | 2.8% | 0.689 |
-| SVD Matrix Factorization (`f=20`) | 0.9072 | 0.6954 | 0.0433 | 0.0560 | 1.1% | **0.730** |
-| **Hybrid (Item-CF + SVD + Content)** | **0.8708** | **0.6665** | **0.0480** | 0.0573 | 1.7% | 0.698 |
 
 ##  Quickstart (Run Locally)
 
@@ -82,7 +80,7 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 
 ##  Deploying Publicly (Free on Streamlit Community Cloud)
 
-Link : https://movie-recommendation-and-audience-f84x9r9fgjavgwdez68cuf.streamlit.app/
+Link : https://movie-recommendation-and-audience-f84x9r9fgjavgwdez68cuf.streamlit.app/                                                          
 Demo : https://drive.google.com/file/d/1VeL5yDv-r3EHdavHCBebBgMY__Jx48he/view?usp=sharing
 ##  Code Design
 
