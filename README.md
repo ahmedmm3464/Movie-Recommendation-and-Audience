@@ -83,7 +83,7 @@ Evaluated with a **leakage-safe 80/20 per-user chronological split**.
 ##  Deploying Publicly (Free on Streamlit Community Cloud)
 
 Link : https://movie-recommendation-and-audience-f84x9r9fgjavgwdez68cuf.streamlit.app/
-
+Demo : https://drive.google.com/file/d/1VeL5yDv-r3EHdavHCBebBgMY__Jx48he/view?usp=sharing
 ##  Code Design
 
 All core logic in `src/` uses **plain, readable Python functions** (no complex class hierarchies), so every team member can explain it:
