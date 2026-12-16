@@ -11,17 +11,14 @@ Models included:
   2. Genre Content-Based Baseline (TF-IDF + Cosine Similarity on genres & tags)
   3. User-Based Collaborative Filtering (Mean-Centered Cosine k-NN)
   4. Item-Based Collaborative Filtering (Adjusted Cosine k-NN)
-  5. Matrix Factorization (TruncatedSVD)
-  6. Hybrid Recommender (combines Item-CF + SVD + Content-Based)
 """
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict
 
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
-from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -523,181 +520,5 @@ def recommend_item_cf(model: dict, user_ratings: Dict[int, float], n: int = 10) 
             "genres": genres,
             "score": round(float(preds[m_idx]), 3),
             "explanation": f"Because you rated {' & '.join(reasons)}" if reasons else "Similar to your rated movies",
-        })
-    return pd.DataFrame(rows)
-
-
-# 5. MATRIX FACTORIZATION (TruncatedSVD)
-
-def fit_svd_model(
-    train_ratings: pd.DataFrame,
-    movies: pd.DataFrame,
-    n_components: int = 30,
-    random_state: int = 42,
-) -> dict:
-    """Factorize residual user-item ratings into latent taste factors using TruncatedSVD."""
-    R, u2i, i2u, m2i, i2m, _ = build_interaction_matrix(train_ratings)
-    R_dense = R.toarray()
-    mask = (R_dense > 0).astype(np.float32)
-    global_mean = float(train_ratings["rating"].mean())
-
-    # Regularized user means and item biases
-    user_means = ((R_dense.sum(axis=1) + 5.0 * global_mean) / (mask.sum(axis=1) + 5.0)).astype(np.float32)
-    item_biases = (
-        ((R_dense - user_means[:, None]) * mask).sum(axis=0) / (mask.sum(axis=0) + 10.0)
-    ).astype(np.float32)
-
-    # Residual matrix (missing ratings become 0 after removing user/item baselines)
-    R_res = (R_dense - (user_means[:, None] + item_biases[None, :])) * mask
-
-    k = min(n_components, min(R_res.shape) - 1)
-    svd = TruncatedSVD(n_components=k, random_state=random_state)
-    user_factors = svd.fit_transform(R_res).astype(np.float32)
-    item_factors = svd.components_.astype(np.float32)
-
-    movies_lookup = {
-        int(r.movieId): (r.title, r.genres)
-        for r in movies[["movieId", "title", "genres"]].itertuples(index=False)
-    }
-
-    return {
-        "name": f"SVD (factors={k})",
-        "n_components": k,
-        "global_mean": global_mean,
-        "R": R,
-        "user_means": user_means,
-        "item_biases": item_biases,
-        "user_factors": user_factors,
-        "item_factors": item_factors,
-        "user_to_idx": u2i,
-        "idx_to_user": i2u,
-        "movie_to_idx": m2i,
-        "idx_to_movie": i2m,
-        "movies_lookup": movies_lookup,
-    }
-
-
-def predict_svd(model: dict, user_id: int, movie_id: int) -> float:
-    u2i, m2i = model["user_to_idx"], model["movie_to_idx"]
-    if user_id not in u2i:
-        if movie_id in m2i:
-            return clip_rating(model["global_mean"] + float(model["item_biases"][m2i[movie_id]]))
-        return model["global_mean"]
-    u_idx = u2i[user_id]
-    if movie_id not in m2i:
-        return clip_rating(float(model["user_means"][u_idx]))
-    m_idx = m2i[movie_id]
-    pred = (
-        float(model["user_means"][u_idx])
-        + float(model["item_biases"][m_idx])
-        + float(np.dot(model["user_factors"][u_idx], model["item_factors"][:, m_idx]))
-    )
-    return clip_rating(pred)
-
-
-def recommend_svd(
-    model: dict, user_ratings: Dict[int, float], n: int = 10, user_id: int | None = None
-) -> pd.DataFrame:
-    """Recommend top-N movies using learned SVD factors (or fold-in for a new user)."""
-    if user_id is not None and user_id in model["user_to_idx"]:
-        u_idx = model["user_to_idx"][user_id]
-        preds = (
-            model["user_means"][u_idx]
-            + model["item_biases"]
-            + (model["user_factors"][u_idx] @ model["item_factors"])
-        )
-        seen_idxs = set(model["R"][u_idx].indices.tolist())
-    else:
-        m2i = model["movie_to_idx"]
-        valid = {m2i[m]: float(r) for m, r in user_ratings.items() if m in m2i}
-        if not valid:
-            return pd.DataFrame(columns=["movieId", "title", "genres", "score", "explanation"])
-        u_mean = (sum(valid.values()) + 5.0 * model["global_mean"]) / (len(valid) + 5.0)
-        res_vec = np.zeros(model["item_factors"].shape[1], dtype=np.float32)
-        for m_idx, r in valid.items():
-            res_vec[m_idx] = r - (u_mean + model["item_biases"][m_idx])
-        # Project new user into latent space
-        u_latent = res_vec @ model["item_factors"].T
-        preds = u_mean + model["item_biases"] + (u_latent @ model["item_factors"])
-        seen_idxs = set(valid.keys())
-
-    preds = np.clip(preds, 0.5, 5.0)
-    for m_idx in seen_idxs:
-        preds[m_idx] = -np.inf
-
-    top_m = np.argsort(preds)[::-1][:n]
-    rows = []
-    for m_idx in top_m:
-        if preds[m_idx] == -np.inf:
-            continue
-        mid = model["idx_to_movie"][int(m_idx)]
-        title, genres = model["movies_lookup"].get(mid, (f"Movie {mid}", ""))
-        rows.append({
-            "movieId": mid,
-            "title": title,
-            "genres": genres,
-            "score": round(float(preds[m_idx]), 3),
-            "explanation": f"Latent taste-factor match (SVD est. {preds[m_idx]:.2f}★)",
-        })
-    return pd.DataFrame(rows)
-
-
-# 6. ADAPTIVE HYBRID RECOMMENDER (Item-CF + SVD + Content-Based)
-
-def predict_hybrid(models: dict, user_id: int, movie_id: int) -> float:
-    """Weighted blend of Item-CF (40%), SVD (40%), and Genre Content-Based (20%)."""
-    p_item = predict_item_cf(models["item_cf"], user_id, movie_id)
-    p_svd = predict_svd(models["svd"], user_id, movie_id)
-    p_cont = predict_content(models["content"], user_id, movie_id)
-    return clip_rating(0.40 * p_item + 0.40 * p_svd + 0.20 * p_cont)
-
-
-def recommend_hybrid(
-    models: dict, user_ratings: Dict[int, float], n: int = 10, user_id: int | None = None
-) -> pd.DataFrame:
-    """
-    Combine Item-CF, SVD, and Content-Based recommendations.
-    Automatically gives more weight to Content-Based for cold-start users (< 5 ratings).
-    """
-    if not user_ratings:
-        return recommend_popularity(models["popularity"], {}, n=n)
-
-    pool = max(n * 4, 40)
-    recs_item = recommend_item_cf(models["item_cf"], user_ratings, n=pool)
-    recs_svd = recommend_svd(models["svd"], user_ratings, n=pool, user_id=user_id)
-    recs_cont = recommend_content(models["content"], user_ratings, n=pool)
-
-    # Cold-start adaptation: rely more on genre content when user has few ratings
-    if len(user_ratings) < 5:
-        weights = [(recs_item, 0.25, "Item-CF"), (recs_svd, 0.25, "SVD"), (recs_cont, 0.50, "Content")]
-    else:
-        weights = [(recs_item, 0.40, "Item-CF"), (recs_svd, 0.40, "SVD"), (recs_cont, 0.20, "Content")]
-
-    scores: Dict[int, float] = {}
-    meta: Dict[int, tuple] = {}
-    sources: Dict[int, List[str]] = {}
-    reasons: Dict[int, str] = {}
-
-    for df, w, label in weights:
-        if df is None or df.empty:
-            continue
-        for r in df.itertuples(index=False):
-            mid = int(r.movieId)
-            scores[mid] = scores.get(mid, 0.0) + w * float(r.score)
-            meta[mid] = (r.title, r.genres)
-            sources.setdefault(mid, []).append(label)
-            if mid not in reasons or label == "Item-CF":
-                reasons[mid] = r.explanation
-
-    ranked = sorted(scores.items(), key=_sort_by_value_desc, reverse=True)[:n]
-    rows = []
-    for mid, sc in ranked:
-        title, genres = meta[mid]
-        rows.append({
-            "movieId": mid,
-            "title": title,
-            "genres": genres,
-            "score": round(float(sc), 3),
-            "explanation": f"[{' + '.join(sources[mid])}] {reasons[mid]}",
         })
     return pd.DataFrame(rows)

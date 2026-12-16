@@ -20,10 +20,8 @@ from sklearn.metrics.pairwise import cosine_distances
 from src.data_prep import build_genre_matrix
 from src.models import (
     fit_item_cf_model,
-    fit_svd_model,
     fit_user_cf_model,
     predict_item_cf,
-    predict_svd,
     predict_user_cf,
 )
 
@@ -144,7 +142,6 @@ def tune_hyperparameters(
     Tune key hyperparameters on held-out ratings:
       - User-CF: k in [10, 20, 30, 50]
       - Item-CF: k in [10, 20, 30, 50]
-      - SVD: n_components in [10, 20, 30, 50, 75]
     """
     # Fit similarity matrices once for User-CF and Item-CF, then vary k
     ucf_base = fit_user_cf_model(train_ratings, movies, k=30)
@@ -165,18 +162,9 @@ def tune_hyperparameters(
         res = evaluate_rating_predictions(test_ratings, _pred_icf)
         icf_rows.append({"k": k, **res})
 
-    svd_rows = []
-    for n_comp in [10, 20, 30, 50, 75]:
-        svd_m = fit_svd_model(train_ratings, movies, n_components=n_comp)
-        def _pred_svd(u: int, m: int) -> float:
-            return predict_svd(svd_m, u, m)
-        res = evaluate_rating_predictions(test_ratings, _pred_svd)
-        svd_rows.append({"n_components": n_comp, **res})
-
     return {
         "user_cf": pd.DataFrame(ucf_rows),
         "item_cf": pd.DataFrame(icf_rows),
-        "svd": pd.DataFrame(svd_rows),
     }
 
 

@@ -21,10 +21,8 @@ from src.models import (
     get_similar_movies,
     get_user_ratings_dict,
     recommend_content,
-    recommend_hybrid,
     recommend_item_cf,
     recommend_popularity,
-    recommend_svd,
     recommend_user_cf,
 )
 from src.posters import fetch_posters_batch, load_imdb_lookup
@@ -348,14 +346,12 @@ def run_selected_model(
     n: int,
     user_id: int | None = None,
 ) -> pd.DataFrame:
-    if model_choice == "Hybrid (Item-CF + SVD + Content)":
-        return recommend_hybrid(models, user_ratings, n=n, user_id=user_id)
+    if not user_ratings:
+        return recommend_popularity(models["popularity"], {}, n=n)
     if model_choice == "Item-Based CF":
         return recommend_item_cf(models["item_cf"], user_ratings, n=n)
     if model_choice == "User-Based CF":
         return recommend_user_cf(models["user_cf"], user_ratings, n=n, user_id=user_id)
-    if model_choice == "SVD Matrix Factorization":
-        return recommend_svd(models["svd"], user_ratings, n=n, user_id=user_id)
     if model_choice == "Genre Content-Based":
         return recommend_content(models["content"], user_ratings, n=n)
     return recommend_popularity(models["popularity"], user_ratings, n=n)
@@ -397,10 +393,8 @@ def main() -> None:
     model_choice = st.sidebar.selectbox(
         "Recommendation Engine",
         [
-            "Hybrid (Item-CF + SVD + Content)",
             "Item-Based CF",
             "User-Based CF",
-            "SVD Matrix Factorization",
             "Genre Content-Based",
             "Popularity Baseline",
         ],
@@ -643,7 +637,6 @@ def main() -> None:
                     unsafe_allow_html=True,
                 )
 
-                # ---- ROW 1: TOP PICKS FOR YOU ----
                 st.markdown(f"<div class='nf-row-heading'>Top Picks For You ({html.escape(model_choice)})</div>", unsafe_allow_html=True)
                 cols = st.columns(5)
                 for idx, r in enumerate(recs.itertuples(index=False)):
@@ -661,7 +654,6 @@ def main() -> None:
                         if b2.button("More Like", key=f"sim_{mid}_{idx}", width="stretch"):
                             st.session_state["similar_focus_mid"] = mid
 
-                # Interactive "More Like This" Shelf on click
                 if st.session_state.get("similar_focus_mid"):
                     f_mid = st.session_state["similar_focus_mid"]
                     f_title = id_to_title.get(f_mid, f"Movie {f_mid}")
@@ -682,7 +674,6 @@ def main() -> None:
                                     unsafe_allow_html=True,
                                 )
 
-                # ---- ROW 2: TRENDING NOW (POPULARITY SHELF) ----
                 st.markdown("<div class='nf-row-heading'>Trending Now on MovieLens</div>", unsafe_allow_html=True)
                 trend_df = recommend_popularity(models["popularity"], user_ratings, n=5)
                 tr_tuples = tuple((int(r.movieId), r.title, imdb_map.get(int(r.movieId))) for r in trend_df.itertuples(index=False))
@@ -695,7 +686,6 @@ def main() -> None:
                             unsafe_allow_html=True,
                         )
 
-                # ---- ROW 3: BECAUSE YOU LIKED <TOP RATED MOVIE> ----
                 if user_ratings:
                     fav_mid = get_top_rated_movie_id(user_ratings)
                     fav_title = id_to_title.get(fav_mid, "Your Favorite")
@@ -712,9 +702,6 @@ def main() -> None:
                                     unsafe_allow_html=True,
                                 )
 
-    # =========================================================================
-    # TAB 2: AUDIENCE CLUSTERS
-    # =========================================================================
     with tab_cluster:
         st.subheader("Audience Mining — User Preference Personas (K-Means + PCA)")
         st.dataframe(cluster_model["summary_df"], width="stretch", hide_index=True)
@@ -746,9 +733,6 @@ def main() -> None:
             fig_heat = px.imshow(heat_df, text_auto=".2f", aspect="auto", color_continuous_scale="Reds", template="plotly_dark", title="Genre Affinity by Audience Persona")
             st.plotly_chart(fig_heat, width="stretch")
 
-    # =========================================================================
-    # TAB 3: MODEL EVALUATION & COLD-START
-    # =========================================================================
     with tab_eval:
         st.subheader("Held-Out Model Evaluation (80/20 Per-User Chronological Split)")
         st.dataframe(comparison_df, width="stretch", hide_index=True)
@@ -767,9 +751,6 @@ def main() -> None:
         rmse_cols = [c for c in cold_start_df.columns if c.endswith("_RMSE")]
         st.plotly_chart(px.line(cold_start_df, x="item_bucket", y=rmse_cols, markers=True, template="plotly_dark", title="RMSE by Training Item Popularity"), width="stretch")
 
-    # =========================================================================
-    # TAB 4: EDA & INSIGHTS
-    # =========================================================================
     with tab_eda:
         st.subheader("Exploratory Data Analysis & Key Insights")
         g1, g2 = st.columns(2)

@@ -162,10 +162,10 @@
       <div class="insights-card">
         <h3>Five Evidence-Based Actionable Insights</h3>
         <ol>
-          <li><b>Hybridization overcomes 98.3% sparsity:</b> Blending Item-CF, SVD, and Content-Based achieves the lowest RMSE (0.8708), lowest MAE (0.6665), and highest Precision@10 (0.0480).</li>
-          <li><b>Mean-centering is essential:</b> Ratings skew positively (mean 3.50★) and active users rate stricter than casual users.</li>
-          <li><b>Popularity bias limits discovery:</b> The Popularity Baseline covers just 0.4% of the catalog, whereas Content-Based reaches 7.3% and SVD achieves the highest diversity (ILD = 0.730).</li>
-          <li><b>Cold-start items degrade collaborative filtering:</b> Errors spike on 0–9 rating items, justifying adaptive TF-IDF content fallback.</li>
+          <li><b>Item-Based CF outperforms all baselines on accuracy:</b> Adjusted-cosine Item-Based CF (k=50) achieves the lowest RMSE (0.9060) and MAE (0.6886), cutting error by 10% over the Popularity Baseline.</li>
+          <li><b>Mean-centering is essential:</b> Ratings skew positively (mean 3.50★) and active users rate stricter than casual users, making user-mean centering critical for similarity quality.</li>
+          <li><b>Popularity bias limits discovery:</b> The Popularity Baseline covers just 0.40% of the catalog, whereas Genre Content-Based reaches 7.35% and User-Based CF achieves the highest diversity (ILD = 0.708).</li>
+          <li><b>Cold-start items degrade collaborative filtering:</b> Errors spike on 0–9 rating items, motivating our future roadmap for SVD matrix factorization and an Adaptive Hybrid recommender.</li>
           <li><b>Distinct audience personas enable targeted curation:</b> PCA + K-Means cleanly separates 5 viewer segments for personalized onboarding.</li>
         </ol>
       </div>

@@ -35,10 +35,8 @@ from src.models import (
     get_similar_movies,
     get_user_ratings_dict,
     recommend_content,
-    recommend_hybrid,
     recommend_item_cf,
     recommend_popularity,
-    recommend_svd,
     recommend_user_cf,
 )
 from src.posters import fetch_posters_batch, load_imdb_lookup
@@ -50,7 +48,7 @@ FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 app = FastAPI(
     title="NETMINE — Movie Recommendation & Audience Mining API",
-    description="FastAPI REST backend serving real trained collaborative filtering, SVD, content-based, hybrid, and K-Means clustering models.",
+    description="FastAPI REST backend serving real trained collaborative filtering, content-based, popularity, and K-Means clustering models.",
     version="1.0.0",
 )
 
@@ -62,7 +60,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---- LOAD REAL TRAINED ARTIFACTS ONCE AT STARTUP ----
 if not ARTIFACTS_PATH.exists():
     raise RuntimeError(
         f"Trained artifacts not found at {ARTIFACTS_PATH}. Run `python -m src.train_pipeline` first."
@@ -89,18 +86,15 @@ ID_TO_YEAR: Dict[int, int] = dict(
 LOWER_TITLE_TO_ID: Dict[str, int] = {t.lower(): mid for t, mid in TITLE_TO_ID.items()}
 
 AVAILABLE_MODELS = [
-    "Hybrid (Item-CF + SVD + Content)",
     "Item-Based CF",
     "User-Based CF",
-    "SVD Matrix Factorization",
     "Genre Content-Based",
     "Popularity Baseline",
 ]
 
 
-# ---- REQUEST SCHEMAS ----
 class RecommendRequest(BaseModel):
-    model: str = Field(default="Hybrid (Item-CF + SVD + Content)")
+    model: str = Field(default="Item-Based CF")
     ratings: Dict[str, float] = Field(default_factory=dict)
     user_id: Optional[int] = Field(default=None)
     top_n: int = Field(default=10, ge=1, le=25)
@@ -110,7 +104,6 @@ class RecommendRequest(BaseModel):
     fetch_posters: bool = Field(default=True)
 
 
-# ---- SIMPLE HELPER FUNCTIONS ----
 def score_to_match_pct(score: float, is_similarity: bool = False) -> int:
     if is_similarity:
         return int(min(99, max(65, round(60 + score * 39))))
@@ -185,14 +178,12 @@ def run_model_by_name(
     n: int,
     user_id: Optional[int] = None,
 ) -> pd.DataFrame:
-    if model_name == "Hybrid (Item-CF + SVD + Content)":
-        return recommend_hybrid(MODELS, user_ratings, n=n, user_id=user_id)
+    if not user_ratings:
+        return recommend_popularity(MODELS["popularity"], {}, n=n)
     if model_name == "Item-Based CF":
         return recommend_item_cf(MODELS["item_cf"], user_ratings, n=n)
     if model_name == "User-Based CF":
         return recommend_user_cf(MODELS["user_cf"], user_ratings, n=n, user_id=user_id)
-    if model_name == "SVD Matrix Factorization":
-        return recommend_svd(MODELS["svd"], user_ratings, n=n, user_id=user_id)
     if model_name == "Genre Content-Based":
         return recommend_content(MODELS["content"], user_ratings, n=n)
     return recommend_popularity(MODELS["popularity"], user_ratings, n=n)
@@ -444,7 +435,6 @@ def api_evaluation() -> dict:
     }
 
 
-# ---- SERVE SEPARATED FRONTEND FILES ----
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
